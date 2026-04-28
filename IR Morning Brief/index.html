@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IR Morning Brief</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,700;0,800;1,400;1,700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #1a1a1a;
+      --muted:     #6b7280;
+      --rule:      #d1d5db;
+      --accent:    #0f4c81;
+      --accent-bg: #e8f0f8;
+      --paper:     #fafaf8;
+      --white:     #ffffff;
+      --green:     #059669;
+      --green-bg:  #ecfdf5;
+      --green-dim: #d1fae5;
+      --red:       #dc2626;
+      --red-bg:    #fef2f2;
+      --red-dim:   #fecaca;
+      --serif:     'Playfair Display', Georgia, serif;
+      --sans:      'Inter', system-ui, sans-serif;
+    }
+
+    body { background: var(--paper); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+
+    /* ── Top bar ── */
+    .topbar { border-bottom: 2.5px solid var(--ink); }
+    .topbar-inner { max-width: 780px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: baseline; justify-content: space-between; }
+    .topbar-eyebrow { font-size: 9px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+    .topbar-title   { font-family: var(--serif); font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1; }
+    .topbar-date    { font-size: 10px; color: var(--muted); letter-spacing: .15em; text-transform: uppercase; }
+
+    /* ── Input ── */
+    .input-section { max-width: 780px; margin: 0 auto; padding: 48px 24px 40px; }
+    .input-description { font-size: 13px; color: var(--muted); font-weight: 300; line-height: 1.7; max-width: 520px; margin-bottom: 24px; }
+    .input-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .input-group { display: flex; flex-direction: column; gap: 6px; }
+    .input-group.company { flex: 1; min-width: 180px; }
+    .input-group.ticker  { width: 120px; min-width: 100px; }
+    .input-label { font-size: 9px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+    .input-field {
+      border: 1px solid var(--rule); background: var(--white);
+      padding: 10px 14px; font-size: 13px; font-family: var(--sans);
+      color: var(--ink); outline: none; transition: border-color .15s; width: 100%;
+    }
+    .input-field::placeholder { color: #c9cdd4; }
+    .input-field:focus { border-color: var(--ink); }
+    .input-field.ticker-field { text-transform: uppercase; letter-spacing: .08em; }
+
+    .btn-generate {
+      padding: 0 24px; background: var(--ink); color: var(--white); border: none; cursor: pointer;
+      font-size: 10px; font-family: var(--sans); font-weight: 600; letter-spacing: .22em;
+      text-transform: uppercase; display: flex; align-items: center; gap: 7px;
+      height: 40px; white-space: nowrap; transition: background .15s;
+    }
+    .btn-generate:hover:not(:disabled) { background: var(--accent); }
+    .btn-generate:disabled { opacity: .4; cursor: not-allowed; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 11px; height: 11px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+
+    /* ── Shared ── */
+    hr.rule { border: none; border-top: 1px solid var(--rule); margin: 0; }
+    .section-label { font-size: 9px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+
+    /* ── Brief chrome ── */
+    .brief-section { border-top: 1px solid var(--rule); }
+    .brief-body { max-width: 780px; margin: 0 auto; padding: 56px 24px 80px; }
+
+    .brief-masthead { border-top: 3.5px solid var(--ink); padding-top: 22px; margin-bottom: 32px; }
+    .brief-eyebrow  { font-size: 9px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .brief-company  { font-family: var(--serif); font-size: 38px; font-weight: 800; color: var(--ink); line-height: 1.1; }
+    .brief-ticker   { font-style: italic; font-weight: 400; color: var(--muted); }
+    .brief-date     { margin-top: 8px; font-size: 12px; color: var(--muted); font-weight: 300; letter-spacing: .05em; }
+
+    /* ── Themes ── */
+    .theme-row { display: flex; gap: 20px; padding: 20px 0; }
+    .theme-num { font-family: var(--serif); font-size: 30px; font-weight: 800; color: var(--rule); line-height: 1; margin-top: 4px; width: 22px; flex-shrink: 0; user-select: none; }
+    .theme-headline { font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--ink); margin-bottom: 5px; }
+    .theme-summary  { font-size: 13px; line-height: 1.7; color: var(--muted); font-weight: 300; }
+
+    /* ── Ranked items ── */
+    .item-row { padding: 28px 0; }
+    .item-meta-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .item-rank { font-size: 10px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+    .source-badge { display: inline-flex; align-items: center; font-size: 9px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; border: 1px solid; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+    .badge-press       { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+    .badge-analyst     { background:#f5f3ff; color:#6d28d9; border-color:#ddd6fe; }
+    .badge-regulatory  { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+    .badge-filing      { background:#ecfdf5; color:#065f46; border-color:#a7f3d0; }
+    .item-title { font-family: var(--serif); font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--ink); margin-bottom: 16px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--rule); }
+    @media (max-width: 580px) { .meta-grid { grid-template-columns: 1fr; } }
+    .meta-cell { padding: 14px 16px; background: var(--paper); }
+    .meta-cell + .meta-cell { border-left: 1px solid var(--rule); }
+    @media (max-width: 580px) { .meta-cell + .meta-cell { border-left: none; border-top: 1px solid var(--rule); } }
+    .meta-label { font-size: 8px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .meta-value { font-size: 12px; line-height: 1.6; color: var(--ink); font-weight: 300; }
+    .owner-chip { display: inline-block; background: var(--accent-bg); color: var(--accent); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 2px; }
+
+    /* ── Pulse section ── */
+    .pulse-box {
+      border: 1px solid var(--rule);
+      background: var(--white);
+      margin-bottom: 0;
+    }
+    .pulse-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; gap: 8px;
+    }
+    .pulse-header-left { display: flex; align-items: center; gap: 10px; }
+    .pulse-source-tag {
+      font-size: 9px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+      padding: 2px 7px; border-radius: 2px; border: 1px solid;
+      background: #fff7ed; color: #c2410c; border-color: #fed7aa;
+    }
+    .pulse-msg-count { font-size: 10px; color: var(--muted); font-weight: 300; }
+
+    /* Sentiment tilt chip */
+    .pulse-tilt {
+      font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+      padding: 3px 10px; border-radius: 2px; border: 1px solid;
+    }
+    .pulse-tilt.bullish      { background: var(--green-bg);  color: var(--green);  border-color: var(--green-dim); }
+    .pulse-tilt.lean-bullish { background: #f0fdf4;          color: #16a34a;       border-color: #bbf7d0; }
+    .pulse-tilt.neutral      { background: var(--paper);     color: var(--muted);  border-color: var(--rule); }
+    .pulse-tilt.lean-bearish { background: #fff7ed;          color: #c2410c;       border-color: #fed7aa; }
+    .pulse-tilt.bearish      { background: var(--red-bg);    color: var(--red);    border-color: var(--red-dim); }
+
+    .pulse-body {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    }
+    @media (max-width: 560px) { .pulse-body { grid-template-columns: 1fr; } }
+
+    .pulse-col { padding: 16px 18px; }
+    .pulse-col + .pulse-col { border-left: 1px solid var(--rule); }
+    @media (max-width: 560px) { .pulse-col + .pulse-col { border-left: none; border-top: 1px solid var(--rule); } }
+    .pulse-col-label { font-size: 8px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+
+    /* Sentiment bar */
+    .pulse-stats { font-size: 11px; color: var(--muted); margin-bottom: 10px; font-weight: 300; }
+    .pulse-stats strong { color: var(--ink); font-weight: 600; }
+    .pulse-bar-track { height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+    .pulse-bar-fill  { height: 100%; border-radius: 2px; background: var(--green); transition: width .4s; }
+
+    /* Top phrases */
+    .pulse-phrases { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .pulse-phrase-row { display: flex; align-items: center; gap: 10px; }
+    .pulse-phrase-rank { font-size: 9px; font-weight: 700; color: var(--rule); width: 14px; flex-shrink: 0; }
+    .pulse-phrase-word { font-size: 13px; font-weight: 500; color: var(--ink); }
+    .pulse-phrase-count { font-size: 10px; color: var(--muted); margin-left: auto; }
+
+    /* Example quotes */
+    .pulse-quotes { display: flex; flex-direction: column; gap: 12px; }
+    .pulse-quote { border-left: 2px solid var(--rule); padding: 4px 12px; }
+    .pulse-quote.bull { border-left-color: var(--green); }
+    .pulse-quote.bear { border-left-color: var(--red); }
+    .pulse-quote-body {
+      font-family: var(--serif); font-size: 13px; font-style: italic;
+      color: var(--ink); line-height: 1.45; margin-bottom: 5px;
+    }
+    .pulse-quote-attr { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .pulse-quote-sentiment {
+      font-size: 8px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+      padding: 1px 5px; border-radius: 2px;
+    }
+    .pulse-quote-sentiment.bull { background: var(--green-bg); color: var(--green); }
+    .pulse-quote-sentiment.bear { background: var(--red-bg);   color: var(--red); }
+    .pulse-quote-sentiment.neu  { background: var(--paper);    color: var(--muted); }
+
+    /* Pulse fetch error */
+    .pulse-unavailable { padding: 20px 18px; font-size: 12px; color: var(--muted); font-weight: 300; font-style: italic; }
+
+    /* ── Export + footer ── */
+    .btn-copy {
+      display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px;
+      border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+      font-size: 10px; font-family: var(--sans); font-weight: 600; letter-spacing: .2em;
+      text-transform: uppercase; cursor: pointer; transition: background .12s, color .12s;
+    }
+    .btn-copy:hover  { background: var(--ink); color: var(--white); }
+    .btn-copy.copied { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+    .btn-copy.error  { border-color: var(--red); color: var(--red); }
+    .export-buttons  { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+    .brief-footer { border-top: 2.5px solid var(--ink); padding-top: 14px; margin-top: 60px; }
+    .brief-footer-text { font-size: 9px; color: var(--muted); letter-spacing: .25em; text-transform: uppercase; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .brief-animate { animation: fadeUp .35s ease both; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <div class="topbar-eyebrow">Investor Relations</div>
+      <div class="topbar-title">Morning Brief</div>
+    </div>
+    <div class="topbar-date" id="topbar-date"></div>
+  </div>
+</div>
+
+<div class="input-section">
+  <p class="input-description">
+    Enter a company name and ticker to generate a structured IR morning brief.
+  </p>
+  <div class="input-row">
+    <div class="input-group company">
+      <label class="input-label" for="company-input">Company Name</label>
+      <input id="company-input" class="input-field" type="text" placeholder="e.g. PayPal" autocomplete="off" />
+    </div>
+    <div class="input-group ticker">
+      <label class="input-label" for="ticker-input">Ticker</label>
+      <input id="ticker-input" class="input-field ticker-field" type="text" placeholder="e.g. PYPL" maxlength="10" autocomplete="off" />
+    </div>
+    <button id="generate-btn" class="btn-generate" disabled>
+      <span id="btn-label">Generate Brief</span>
+    </button>
+  </div>
+</div>
+
+<div id="brief-output"></div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id)
+
+  function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+  }
+
+  function formatDate(d) {
+    return d.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' })
+  }
+
+  function relativeTime(dateStr) {
+    if (!dateStr) return ''
+    const d = new Date(dateStr)
+    if (isNaN(d)) return ''
+    const diff = Date.now() - d.getTime()
+    const mins  = Math.floor(diff / 60000)
+    const hours = Math.floor(diff / 3600000)
+    const days  = Math.floor(diff / 86400000)
+    if (mins  <  1) return 'just now'
+    if (mins  < 60) return `${mins}m ago`
+    if (hours < 24) return `${hours}h ago`
+    if (days  <  7) return `${days}d ago`
+    return d.toLocaleDateString('en-US', { month:'short', day:'numeric' })
+  }
+
+  const today = new Date()
+  $('topbar-date').textContent = today.toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })
+
+  // ── Sentiment engine ─────────────────────────────────────
+  const POS = new Set([
+    'bullish','bull','buy','buying','bought','long','calls','call','moon','mooning',
+    'rocket','rally','rallying','strong','beat','beats','breakout','upside','growth',
+    'positive','great','surge','surging','gains','gain','outperform','upgrade','upgraded',
+    'love','undervalued','oversold','opportunity','cheap','bottom','loading','load',
+    'accumulate','accumulating','hold','holding','green','up','higher','nice','solid',
+    'pumping','rip','ripping','winner','winning','conviction','recover','recovering'
+  ])
+
+  const NEG = new Set([
+    'bearish','bear','sell','selling','sold','short','shorting','puts','put','crash',
+    'crashing','dump','dumping','weak','miss','misses','missed','breakdown','downside',
+    'loss','losses','negative','bad','terrible','drop','dropping','fall','falling',
+    'concerned','worry','worried','disappointing','disappointed','overvalued','expensive',
+    'overbought','avoid','avoiding','red','down','lower','painful','bleeding','bagholding',
+    'bagholder','trap','trapped','fade','fading','warning','caution','risky'
+  ])
+
+  const STOP = new Set([
+    'the','a','an','and','or','but','in','on','at','to','for','of','with','by','from',
+    'is','are','was','were','be','been','have','has','had','do','does','did','will',
+    'would','could','should','may','might','can','this','that','these','those','i','me',
+    'my','we','our','you','your','it','its','not','no','so','if','as','up','out','about',
+    'into','just','more','also','than','then','now','here','there','when','where','how',
+    'what','who','which','all','any','some','very','too','still','already','going','get',
+    'got','go','im','like','see','look','looking','think','know','need','want','really',
+    'even','after','back','think','gonna','gotta','going','been','been','would','could',
+    'into','over','again','same','next','last','only','ever','never','always','every'
+  ])
+
+  function scoreSentiment(body) {
+    const words = body.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/)
+    let pos = 0, neg = 0
+    words.forEach(w => { if (POS.has(w)) pos++; if (NEG.has(w)) neg++ })
+    return { pos, neg }
+  }
+
+  function classifyMessage(msg) {
+    const st = msg.entities?.sentiment?.basic
+    if (st === 'Bullish') return 'bull'
+    if (st === 'Bearish') return 'bear'
+    const { pos, neg } = scoreSentiment(msg.body)
+    if (pos > neg) return 'bull'
+    if (neg > pos) return 'bear'
+    return 'neu'
+  }
+
+  function getTilt(bull, bear, total) {
+    const pct = total > 0 ? bull / total : 0
+    if (pct >= 0.60) return { key: 'bullish',      label: 'Mostly Bullish' }
+    if (pct >= 0.45) return { key: 'lean-bullish', label: 'Leaning Bullish' }
+    if (pct <= 0.25) return { key: 'bearish',      label: 'Mostly Bearish' }
+    if (pct <= 0.38) return { key: 'lean-bearish', label: 'Leaning Bearish' }
+    return               { key: 'neutral',       label: 'Mixed / Neutral' }
+  }
+
+  function getTopPhrases(messages, ticker, n = 3) {
+    const lc = ticker.toLowerCase()
+    const freq = {}
+    messages.forEach(msg => {
+      msg.body.toLowerCase()
+        .replace(/[^a-z\s]/g, ' ')
+        .split(/\s+/)
+        .forEach(w => {
+          if (w.length < 4) return
+          if (STOP.has(w)) return
+          if (w === lc || w === 'pypl' || w === 'stock' || w === 'share' || w === 'shares') return
+          freq[w] = (freq[w] || 0) + 1
+        })
+    })
+    return Object.entries(freq)
+      .filter(([, c]) => c > 1)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n)
+      .map(([word, count]) => ({ word, count }))
+  }
+
+  function pickQuotes(messages, classified) {
+    const candidates = messages
+      .map((m, i) => ({ m, cls: classified[i] }))
+      .filter(({ m }) => {
+        const clean = m.body.replace(/\$[A-Z]+/g, '').replace(/https?:\/\/\S+/g, '').trim()
+        return clean.length >= 30 && clean.length <= 160
+      })
+
+    const bulls = candidates.filter(x => x.cls === 'bull')
+      .sort((a, b) => (b.m.user.followers || 0) - (a.m.user.followers || 0))
+    const bears = candidates.filter(x => x.cls === 'bear')
+      .sort((a, b) => (b.m.user.followers || 0) - (a.m.user.followers || 0))
+    const neus  = candidates.filter(x => x.cls === 'neu')
+
+    const picks = []
+    if (bulls[0]) picks.push(bulls[0])
+    if (bears[0] && bears[0] !== bulls[0]) picks.push(bears[0])
+    if (picks.length < 2) {
+      const fallback = [...bulls, ...bears, ...neus].find(x => !picks.includes(x))
+      if (fallback) picks.push(fallback)
+    }
+    return picks.slice(0, 2)
+  }
+
+  // ── Stocktwits fetch ─────────────────────────────────────
+  async function fetchPulse(ticker) {
+    const url = `https://api.stocktwits.com/api/2/streams/symbol/${encodeURIComponent(ticker)}.json`
+    const res = await fetch(`/proxy?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(8000) })
+    if (!res.ok) throw new Error(`Stocktwits ${res.status}`)
+    const data = await res.json()
+    const messages = data.messages || []
+    if (messages.length === 0) throw new Error('No messages returned')
+
+    const classified = messages.map(m => classifyMessage(m))
+    const bull  = classified.filter(c => c === 'bull').length
+    const bear  = classified.filter(c => c === 'bear').length
+    const neu   = classified.filter(c => c === 'neu').length
+    const total = messages.length
+
+    const tilt       = getTilt(bull, bear, total)
+    const topPhrases = getTopPhrases(messages, ticker)
+    const quotes     = pickQuotes(messages, classified)
+
+    return { bull, bear, neu, total, tilt, topPhrases, quotes }
+  }
+
+  // ── Render: Pulse section ────────────────────────────────
+  function renderPulse(pulse, ticker) {
+    if (!pulse) return `
+      <div class="pulse-box">
+        <div class="pulse-unavailable">Retail / Influencer Pulse unavailable — Stocktwits did not respond.</div>
+      </div>`
+
+    const { bull, bear, neu, total, tilt, topPhrases, quotes } = pulse
+    const bullPct = total > 0 ? Math.round((bull / total) * 100) : 0
+
+    const phrasesHTML = topPhrases.length === 0
+      ? '<div style="font-size:12px;color:var(--muted);font-weight:300">No recurring phrases found</div>'
+      : `<ol class="pulse-phrases">${topPhrases.map((p, i) => `
+          <li class="pulse-phrase-row">
+            <span class="pulse-phrase-rank">${i + 1}</span>
+            <span class="pulse-phrase-word">${esc(p.word)}</span>
+            <span class="pulse-phrase-count">${p.count}×</span>
+          </li>`).join('')}</ol>`
+
+    const quotesHTML = quotes.map(({ m, cls }) => {
+      const clean = m.body.replace(/\$[A-Z]+/g, `$${ticker}`).replace(/https?:\/\/\S+/g, '').trim()
+      const sentLabel = cls === 'bull' ? 'Bullish' : cls === 'bear' ? 'Bearish' : 'Neutral'
+      return `
+        <div class="pulse-quote ${cls}">
+          <div class="pulse-quote-body">"${esc(clean)}"</div>
+          <div class="pulse-quote-attr">
+            <span>@${esc(m.user.username)}</span>
+            <span>·</span>
+            <span>${relativeTime(m.created_at)}</span>
+            <span class="pulse-quote-sentiment ${cls}">${sentLabel}</span>
+          </div>
+        </div>`
+    }).join('')
+
+    return `
+      <div class="pulse-box">
+        <div class="pulse-header">
+          <div class="pulse-header-left">
+            <span class="pulse-source-tag">Stocktwits</span>
+            <span class="pulse-msg-count">$${esc(ticker)} &nbsp;·&nbsp; ${total} messages analyzed</span>
+          </div>
+          <span class="pulse-tilt ${tilt.key}">${tilt.label}</span>
+        </div>
+        <div class="pulse-body">
+          <div class="pulse-col">
+            <div class="pulse-col-label">Sentiment Distribution</div>
+            <div class="pulse-stats">
+              <strong>${bull}</strong> bullish &nbsp;·&nbsp;
+              <strong>${bear}</strong> bearish &nbsp;·&nbsp;
+              <strong>${neu}</strong> neutral
+            </div>
+            <div class="pulse-bar-track">
+              <div class="pulse-bar-fill" style="width:${bullPct}%"></div>
+            </div>
+            <div style="margin-top:6px;font-size:10px;color:var(--muted)">${bullPct}% bullish signal</div>
+
+            <div class="pulse-col-label" style="margin-top:20px">Top Recurring Phrases</div>
+            ${phrasesHTML}
+          </div>
+          <div class="pulse-col">
+            <div class="pulse-col-label">Example Voices</div>
+            <div class="pulse-quotes">${quotesHTML || '<div style="font-size:12px;color:var(--muted);font-weight:300">No suitable quotes found</div>'}</div>
+          </div>
+        </div>
+      </div>`
+  }
+
+  // ── Demo brief data ──────────────────────────────────────
+  function generateDemoData(company, ticker) {
+    return {
+      company, ticker: ticker.toUpperCase(), date: formatDate(today),
+      themes: [
+        {
+          headline: 'Margin Expansion Amid Disciplined Cost Management',
+          summary: `${company} continues to post improving operating margins as management executes on its efficiency roadmap. Investors are watching whether gains are structural or one-time in nature.`,
+        },
+        {
+          headline: 'Competitive Landscape Intensifying in Core Markets',
+          summary: 'New entrants and established rivals are accelerating product launches, putting pricing power and market share under scrutiny heading into the next earnings cycle.',
+        },
+        {
+          headline: 'Regulatory Tailwinds and Headwinds in Equal Measure',
+          summary: `Pending rule-making in key jurisdictions could reshape ${company}'s addressable market. The IR team should be prepared for increased investor questions on compliance posture.`,
+        },
+      ],
+      items: [
+        { rank:1, title:`${company} Q1 Earnings Beat Consensus on EPS and Revenue`, source:'The Wall Street Journal', sourceType:'press',
+          whyItMatters:'Beat EPS by $0.08 and revenue by 1.4%; margins improved 40 bps YoY.',
+          action:'Prepare updated guidance narrative and key-message one-pager for investor calls.', owner:'IR Team' },
+        { rank:2, title:`Goldman Sachs Upgrades ${ticker.toUpperCase()} to Buy, Raises Price Target to $90`, source:'Bloomberg', sourceType:'analyst',
+          whyItMatters:'First major sell-side upgrade in six months; buy-side may re-evaluate underweight positions.',
+          action:'Conduct targeted outreach to top-20 holders; schedule non-deal roadshow.', owner:'IR Director' },
+        { rank:3, title:'CFPB Finalizing Rules on Consumer Lending Disclosure Requirements', source:'Reuters', sourceType:'regulatory',
+          whyItMatters:'Proposed rules could affect ~15% of revenue; may prompt sell-side downside scenarios.',
+          action:'Draft regulatory risk FAQ; coordinate with Legal on public comment.', owner:'Legal / IR' },
+        { rank:4, title:`Primary Competitor Reports Miss — Highlights ${company}'s Relative Strength`, source:'Financial Times', sourceType:'press',
+          whyItMatters:'Competitor cut guidance by 8%; relative outperformance narrative may attract momentum investors.',
+          action:'Update competitive positioning deck and market share talking points.', owner:'IR Analyst' },
+        { rank:5, title:`CFO Files Form 4: $2M Open-Market Sale of ${ticker.toUpperCase()} Shares`, source:'SEC EDGAR', sourceType:'filing',
+          whyItMatters:'Insider sales flagged by activist monitors; proactive communication can pre-empt negative sentiment.',
+          action:'Prepare holding rationale talking points; confirm 10b5-1 plan disclosure.', owner:'IR Director' },
+      ],
+    }
+  }
+
+  // ── Copy text builders ───────────────────────────────────
+  function buildEmailText(d, pulse) {
+    const lines = [`IR MORNING BRIEF — ${d.company} (${d.ticker})`, d.date, '='.repeat(60), '', 'TOP THEMES', '-'.repeat(40)]
+    d.themes.forEach((t,i) => { lines.push(`${i+1}. ${t.headline}`); lines.push(`   ${t.summary}`); lines.push('') })
+    lines.push('TOP 5 ITEMS TO WATCH', '-'.repeat(40))
+    d.items.forEach(item => {
+      lines.push(`#${item.rank} — ${item.title}`, `Source: ${item.source}`,
+        `Why it matters: ${item.whyItMatters}`, `Action: ${item.action}`, `Owner: ${item.owner}`, '')
+    })
+    if (pulse) {
+      lines.push('RETAIL / INFLUENCER PULSE (Stocktwits)', '-'.repeat(40))
+      lines.push(`Sentiment: ${pulse.tilt.label} (${pulse.bull} bullish / ${pulse.bear} bearish / ${pulse.neu} neutral)`)
+      if (pulse.topPhrases.length) lines.push(`Top phrases: ${pulse.topPhrases.map(p => p.word).join(', ')}`)
+      pulse.quotes.forEach(({ m }) => lines.push(`"${m.body.replace(/\n+/g,' ').trim()}" — @${m.user.username}`))
+      lines.push('')
+    }
+    return lines.join('\n')
+  }
+
+  function buildSlackText(d, pulse) {
+    const lines = [`*IR Morning Brief — ${d.company} (${d.ticker})*`, `_${d.date}_`, '', '*:bar_chart: Top Themes*']
+    d.themes.forEach((t,i) => { lines.push(`>${i+1}. *${t.headline}*`); lines.push(`>${t.summary}`); lines.push('>') })
+    lines.push('', '*:newspaper: Top 5 Items*')
+    d.items.forEach(item => {
+      lines.push(`*${item.rank}. ${item.title}*`, `_${item.source}_`,
+        `• *Why:* ${item.whyItMatters}`, `• *Action:* ${item.action}`, `• *Owner:* ${item.owner}`, '')
+    })
+    if (pulse) {
+      lines.push('*:speech_balloon: Retail / Influencer Pulse*')
+      lines.push(`${pulse.tilt.label} — ${pulse.bull} bullish · ${pulse.bear} bearish · ${pulse.neu} neutral`)
+      if (pulse.topPhrases.length) lines.push(`Top phrases: ${pulse.topPhrases.map(p => `_${p.word}_`).join(', ')}`)
+      pulse.quotes.forEach(({ m }) => lines.push(`>"${m.body.replace(/\n+/g,' ').trim()}" — @${m.user.username}`))
+      lines.push('')
+    }
+    return lines.join('\n')
+  }
+
+  // ── Render brief ─────────────────────────────────────────
+  const BADGE = { press:'badge-press', analyst:'badge-analyst', regulatory:'badge-regulatory', filing:'badge-filing' }
+
+  function renderBrief(data, pulse) {
+    const themesHTML = data.themes.map((t,i) => `
+      <div class="theme-row">
+        <div class="theme-num">${i+1}</div>
+        <div>
+          <div class="theme-headline">${esc(t.headline)}</div>
+          <div class="theme-summary">${esc(t.summary)}</div>
+        </div>
+      </div>
+      ${i < data.themes.length-1 ? '<hr class="rule" />' : ''}
+    `).join('')
+
+    const itemsHTML = data.items.map((item,i) => `
+      <div class="item-row">
+        <div class="item-meta-row">
+          <span class="item-rank">#${item.rank}</span>
+          <span class="source-badge ${BADGE[item.sourceType]||'badge-press'}">${esc(item.source)}</span>
+        </div>
+        <div class="item-title">${esc(item.title)}</div>
+        <div class="meta-grid">
+          <div class="meta-cell">
+            <div class="meta-label">Why It Matters</div>
+            <div class="meta-value">${esc(item.whyItMatters)}</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-label">Action</div>
+            <div class="meta-value">${esc(item.action)}</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-label">Owner</div>
+            <div class="meta-value"><span class="owner-chip">${esc(item.owner)}</span></div>
+          </div>
+        </div>
+      </div>
+      ${i < data.items.length-1 ? '<hr class="rule" />' : ''}
+    `).join('')
+
+    return `
+      <div class="brief-section">
+        <div class="brief-body brief-animate">
+          <div class="brief-masthead">
+            <div class="brief-eyebrow">Investor Relations · Morning Brief</div>
+            <h1 class="brief-company">${esc(data.company)} <span class="brief-ticker">(${esc(data.ticker)})</span></h1>
+            <div class="brief-date">${esc(data.date)}</div>
+          </div>
+
+          <hr class="rule" style="margin-bottom:36px" />
+
+          <section style="margin-bottom:48px">
+            <div class="section-label">Top Themes</div>
+            ${themesHTML}
+          </section>
+
+          <hr class="rule" style="margin-bottom:36px" />
+
+          <section style="margin-bottom:48px">
+            <div class="section-label">Top 5 Items to Watch</div>
+            ${itemsHTML}
+          </section>
+
+          <hr class="rule" style="margin-bottom:36px" />
+
+          <section style="margin-bottom:48px">
+            <div class="section-label">Retail / Influencer Pulse</div>
+            ${renderPulse(pulse, data.ticker)}
+          </section>
+
+          <hr class="rule" style="margin-bottom:28px" />
+
+          <section>
+            <div class="section-label">Export</div>
+            <div class="export-buttons">
+              <button class="btn-copy" id="copy-email-btn"><span>✉</span><span>Copy as Email</span></button>
+              <button class="btn-copy" id="copy-slack-btn"><span>#</span><span>Copy as Slack</span></button>
+            </div>
+          </section>
+
+          <div class="brief-footer">
+            <div class="brief-footer-text">IR Morning Brief · For internal use only</div>
+          </div>
+        </div>
+      </div>`
+  }
+
+  function wireCopyBtn(id, getText, label) {
+    const btn = $(id)
+    if (!btn) return
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(getText())
+        btn.classList.add('copied')
+        btn.querySelector('span:last-child').textContent = 'Copied!'
+        setTimeout(() => { btn.classList.remove('copied'); btn.querySelector('span:last-child').textContent = label }, 2200)
+      } catch {
+        btn.classList.add('error')
+        btn.querySelector('span:last-child').textContent = 'Failed'
+        setTimeout(() => { btn.classList.remove('error'); btn.querySelector('span:last-child').textContent = label }, 2200)
+      }
+    })
+  }
+
+  // ── Wiring ───────────────────────────────────────────────
+  const companyInput = $('company-input')
+  const tickerInput  = $('ticker-input')
+  const generateBtn  = $('generate-btn')
+  const btnLabel     = $('btn-label')
+  const briefOutput  = $('brief-output')
+
+  function validate() {
+    generateBtn.disabled = !(companyInput.value.trim() && tickerInput.value.trim())
+  }
+
+  companyInput.addEventListener('input', validate)
+  tickerInput.addEventListener('input', () => { tickerInput.value = tickerInput.value.toUpperCase(); validate() })
+  companyInput.addEventListener('keydown', e => { if (e.key === 'Enter') generateBtn.click() })
+  tickerInput.addEventListener('keydown',  e => { if (e.key === 'Enter') generateBtn.click() })
+
+  generateBtn.addEventListener('click', async () => {
+    const company = companyInput.value.trim()
+    const ticker  = tickerInput.value.trim()
+    if (!company || !ticker) return
+
+    generateBtn.disabled = true
+    btnLabel.innerHTML = '<div class="spinner"></div>Generating'
+
+    // Fetch Stocktwits in parallel with demo data assembly
+    const [demoData, pulse] = await Promise.all([
+      Promise.resolve(generateDemoData(company, ticker)),
+      fetchPulse(ticker).catch(() => null),
+    ])
+
+    briefOutput.innerHTML = renderBrief(demoData, pulse)
+    briefOutput.scrollIntoView({ behavior:'smooth', block:'start' })
+    wireCopyBtn('copy-email-btn', () => buildEmailText(demoData, pulse), 'Copy as Email')
+    wireCopyBtn('copy-slack-btn', () => buildSlackText(demoData, pulse), 'Copy as Slack')
+    generateBtn.disabled = false
+    btnLabel.textContent = 'Generate Brief'
+  })
+})()
+</script>
+</body>
+</html>
